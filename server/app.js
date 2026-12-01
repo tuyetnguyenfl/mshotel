@@ -16,7 +16,8 @@ import session from 'express-session';
 import MongoStore from 'connect-mongo';
 import dotenv from 'dotenv';
 import multer from 'multer';
-import { mkdirSync } from 'fs';
+import { v2 as cloudinary } from 'cloudinary';
+import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import { randomUUID } from 'crypto';
 
 // -----------------------------------------------------------------------------
@@ -28,6 +29,13 @@ const __dirname = dirname(__filename);
 
 dotenv.config({
   path: join(__dirname, '../.env')
+});
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true
 });
 
 const app = express();
@@ -56,9 +64,6 @@ let liveKitRoomService;
 // IMAGE UPLOAD CONFIGURATION
 // -----------------------------------------------------------------------------
 
-const uploadDirectory = join(__dirname, '../public/uploads');
-
-mkdirSync(uploadDirectory, { recursive: true });
 
 const allowedImageTypes = {
   'image/jpeg': '.jpg',
@@ -66,15 +71,12 @@ const allowedImageTypes = {
   'image/webp': '.webp'
 };
 
-const storage = multer.diskStorage({
-  destination: (req, file, callback) => {
-    callback(null, uploadDirectory);
-  },
-
-  filename: (req, file, callback) => {
-    const extension = allowedImageTypes[file.mimetype];
-
-    callback(null, `${randomUUID()}${extension}`);
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'beyondme/journal',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    resource_type: 'image'
   }
 });
 
@@ -605,6 +607,8 @@ app.post('/api/admin/logout', requireAdmin, (req, res, next) => {
 app.post('/api/admin/uploads', requireAdmin, (req, res, next) => {
   imageUpload.single('image')(req, res, error => {
     if (error) {
+      console.error('Image upload error:', error);
+
       return res.status(400).json({
         success: false,
         error: error.message || 'Image upload failed.'
@@ -620,7 +624,7 @@ app.post('/api/admin/uploads', requireAdmin, (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      imageUrl: `/uploads/${req.file.filename}`,
+      imageUrl: req.file.path,
       message: 'Image uploaded successfully.'
     });
   });

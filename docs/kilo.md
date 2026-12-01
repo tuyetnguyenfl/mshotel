@@ -1,0 +1,409 @@
+# KILO - BeyondMe Final Delivery + Handoff
+
+**Project:** BeyondMe
+**Repository:** https://github.com/tuyetnguyenfl/mshotel
+**Development branch:** `capstone-planning`
+**Target release tag:** `v1.0-capstone`
+**Status:** Final handoff documentation in progress
+
+---
+
+## 1. Project Overview
+
+BeyondMe is a personal website and developing interactive community platform. It provides a space to present personal identity, share experiences, publish journal content, and develop future community features.
+
+The project also preserves the original HOTEL online shop within the same repository.
+
+**Project objectives:**
+- Present a personal website and digital identity.
+- Publish travel, cooking, and personal reflection content.
+- Provide administrator-controlled journal management.
+- Store application data in MongoDB Atlas.
+- Explore secure live broadcasting and future community participation.
+
+**Project repository:**
+https://github.com/tuyetnguyenfl/mshotel
+
+**Development branch:** `capstone-planning`
+
+**Project proposal:** [INDIA](india.md)
+**Product demonstration:** [JULIETT](juliett.md)
+
+## 2. Final Delivery Status
+
+### Implemented and locally tested
+
+- BeyondMe homepage and navigation.
+- Journal categories: Travel, Cooking, and Reflections.
+- Administrator authentication and sessions.
+- Create, edit, publish, unpublish, and delete journal posts.
+- Image upload and preview.
+- MongoDB Atlas persistence.
+- LiveKit publisher and viewer token generation.
+- Browser camera and microphone access.
+- LiveKit publisher and viewer connections.
+- Multiple viewers in a shared test room.
+- Secure live-session creation and termination.
+- Session expiration and reconciliation.
+- Automatic session reconciliation.
+- Administrator-protected session-management routes.
+- Socket.IO server initialization and connection test.
+
+### Incomplete or not production-verified
+
+- Public live viewing without administrator authentication.
+- Live comments and community interaction.
+- Real-time live-session update notifications.
+- Production livestream integration into the main website.
+- Mobile network access validation.
+- Production security and access-permission validation.
+- Verified production deployment of the current BeyondMe application.
+- Persistent production storage for uploaded images.
+
+Socket.IO is initialized and its connection has been tested. This does not mean that live comments or session notifications are implemented.
+
+## 3. What Changed After JULIETT?
+
+JULIETT documented the initial LiveKit prototype and identified secure session management as unfinished.
+
+Subsequent development added:
+- Session creation and tracking.
+- Publisher and viewer session roles.
+- Manual session termination.
+- Unexpected disconnection handling.
+- Session expiration.
+- Automatic and manual reconciliation.
+- Administrator protection for session-management operations.
+- Ownership filtering for sessions created by the authenticated administrator.
+
+These improvements were tested locally.
+
+Socket.IO was subsequently installed and initialized. A browser connection test succeeded, but the community features were not completed.
+
+The project scope was adjusted to prioritize final delivery and documentation rather than continuing unfinished Socket.IO functionality.
+
+## 4. System Architecture
+
+### Application architecture
+
+`Browser → Express API → MongoDB Atlas`
+
+The application also uses LiveKit for the separate video-broadcasting prototype and Socket.IO for the initial real-time connection infrastructure.
+
+### Technology stack
+
+| Component | Technology |
+|---|---|
+| Runtime | Node.js |
+| Backend | Express.js |
+| Frontend | HTML, CSS, JavaScript |
+| Database | MongoDB Atlas |
+| Authentication | bcrypt and express-session |
+| Session storage | connect-mongo |
+| Image uploads | Multer |
+| Video infrastructure | LiveKit |
+| Real-time connection infrastructure | Socket.IO |
+| Frontend bundling | esbuild |
+| Process/development tooling | Node.js watch mode |
+
+### Important source files
+
+| File | Responsibility |
+|---|---|
+| `server/app.js` | Main application, API routes, authentication, uploads, LiveKit, Socket.IO |
+| `server/mongo.js` | MongoDB connection |
+| `public/index.html` | BeyondMe homepage |
+| `public/blog.html` | Journal |
+| `public/admin.html` | Administrator dashboard |
+| `public/livekit-test.html` | LiveKit technical test |
+| `public/js/livekit-test.js` | LiveKit browser logic |
+| `public/js/livekit-test.bundle.js` | Bundled LiveKit browser script |
+| `public/hotel.html` | Original HOTEL shop |
+
+## 5. Local Setup
+
+### Requirements
+
+- Node.js compatible with the project (development was tested with Node.js 22).
+- npm.
+- Git.
+- MongoDB Atlas account and database access.
+- LiveKit credentials for livestream testing.
+
+### Installation
+
+Clone the repository and enter its directory:
+
+```bash
+git clone https://github.com/tuyetnguyenfl/mshotel.git
+cd mshotel
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env` file in the repository root and configure the required environment variables.
+
+### Environment variables
+
+Never publish actual secret values in this document or commit them to Git.
+
+| Variable | Purpose |
+|---|---|
+| `MONGO_URI` | MongoDB connection string |
+| `SESSION_SECRET` | Session security |
+| `ADMIN_USERNAME` | Administrator username |
+| `ADMIN_PASSWORD_HASH` | Hashed administrator password |
+| `LIVEKIT_URL` | LiveKit server URL |
+| `LIVEKIT_API_KEY` | LiveKit API key |
+| `LIVEKIT_API_SECRET` | LiveKit API secret |
+| `PORT` | Application port; defaults to 3000 |
+| `NODE_ENV` | Runtime environment |
+| `CLIENT_URL` | Socket.IO allowed client origin |
+
+### Start the application
+
+Development:
+
+```bash
+npm run dev
+```
+
+Normal startup:
+
+```bash
+npm start
+```
+
+Build the LiveKit browser bundle:
+
+```bash
+npm run build:livekit
+```
+
+Local application URLs:
+
+- Homepage: http://localhost:3000/
+- Journal: http://localhost:3000/blog.html
+- Administrator dashboard: http://localhost:3000/admin.html
+- LiveKit test: http://localhost:3000/livekit-test.html
+- Original HOTEL shop: http://localhost:3000/shop
+
+## 6. Database and Data
+
+The application connects to MongoDB Atlas.
+
+**Database:** `mshotel`
+
+The application uses MongoDB for persistent application data and administrator session storage.
+
+Important data includes:
+- Journal content.
+- Administrator session information.
+- Live-session records.
+
+The Express session store uses MongoDB. Session expiration is configured in the application.
+
+### Uploaded images
+
+Images are stored on the application server's local filesystem:
+
+`public/uploads/`
+
+Multer generates UUID-based filenames and enforces a 5 MB upload limit.
+
+**Important limitation:** Uploaded images are not stored in MongoDB. Production migration, backup, or server replacement must account for these files separately.
+
+A persistent storage or object-storage solution should be evaluated before relying on production hosting.
+
+## 7. Deployment Status
+
+### Existing deployment information
+
+The older `docs/README.md` lists:
+**Production URL:** https://tuyet.barrycumbie.com
+  - Status: Not currently verified; the site returned a connection timeout during testing.
+**Previous server IP:** `32.68.12.166`
+  - Status: Server access was available, but current deployment and GCP project ownership have not been confirmed.
+**Development URL:** https://mshotel-6c9n.onrender.com
+  - Status: Previously displayed the original HOTEL shop rather than the BeyondMe application.
+
+Manual checks during KILO preparation found:
+
+- The production domain timed out and could not be reached.
+- The Render URL displayed the original HOTEL shop.
+- Neither result verifies that the current BeyondMe application is deployed.
+
+The instructor-provided server IP is documented as `32.68.12.166`. The project owner has access to this server, but ownership of the underlying GCP project and billing account has not been confirmed.
+
+### Existing GitHub Actions workflow
+
+File:
+
+`.github/workflows/deploy-gcp-on-push.yml`
+
+The workflow:
+- Runs on pushes to `main` or manual dispatch.
+- Uses SSH credentials stored in GitHub Secrets.
+- Connects to a remote server.
+- Runs `git pull` and `npm ci`.
+- Uses PM2 to restart the application.
+
+**Known deployment mismatch:**
+
+The existing workflow attempts to start `server.js`, while the current application entry point is `server/app.js`.
+
+The workflow also does not explicitly identify the branch pulled by the remote server.
+
+Therefore, this workflow must be reviewed and updated before it is used for the current BeyondMe application.
+
+### Current deployment conclusion
+
+Production deployment of the current BeyondMe application is not verified.
+
+The intended final pathway is:
+
+`DEV tested → reviewed → team release decision → MAIN → GitHub Actions → GCP production → verification → release tag`
+
+These stages must be completed and evidenced before claiming a successful production release.
+
+## 8. Important Project Decisions
+
+- Retain the existing `mshotel` repository and original HOTEL shop.
+- Develop BeyondMe within the existing repository.
+- Use MongoDB Atlas for persistent application data.
+- Use LiveKit for the livestream technical prototype.
+- Require administrator authentication for current publishing and session-management operations.
+- Defer public viewer access and community interaction until their security and implementation requirements are satisfied.
+- Prioritize final documentation and handoff rather than completing the unfinished Socket.IO features.
+- Preserve existing development changes until they are reviewed.
+## 9. Local Testing and Verification
+
+**Verification date:** December 1, 2026
+
+The following checks were performed locally:
+
+| Component | Result | Notes |
+|---|---|---|
+| BeyondMe homepage | Passed | Main page loaded |
+| Journal | Passed | Blog page loaded |
+| Admin page | Passed | Login page displayed; login workflow not retested in this check |
+| HOTEL shop | Passed | `/shop` loaded |
+| LiveKit test page | Passed | Broadcaster and viewer controls displayed |
+| Socket.IO connection | Passed | Browser successfully connected to the Socket.IO server using the client library loaded manually in the browser |
+| Server JavaScript syntax | Passed | `node --check server/app.js` |
+| Frontend JavaScript syntax | Passed | `node --check public/js/livekit-test.js` |
+| Dependencies | Passed | `npm ls --depth=0` showed installed dependencies |
+
+### Testing Limitations
+
+- Socket.IO connection was verified, but live comments and session notifications are not implemented.
+- Loading the Socket.IO client manually in the browser was a connection test, not proof of automatic client integration into the application.
+- Admin page loading does not independently verify all administrator operations.
+- Local testing does not establish production deployment readiness.
+- LiveKit broadcasting and session-management behavior were tested previously as documented in the JULIETT runbook.
+
+## 10. Known Issues and Limitations
+
+1. Current production availability has not been verified.
+2. The old deployment workflow uses an outdated startup command.
+3. Public livestream viewing is not implemented.
+4. Live comments and real-time session notifications are not implemented.
+5. Mobile network broadcasting has not been fully validated.
+6. Uploaded images use local filesystem storage.
+7. Production livestream security and access permissions require further validation.
+8. GCP project ownership and production deployment configuration require confirmation.
+9. Audience feedback and its resulting changes need to be documented if available.
+10. Individual reports have not yet been located in the `docs` folder.
+
+These limitations are documented rather than presented as completed functionality.
+
+## 11. Ownership and Resource Lifecycle
+
+The project owner intends to retain BeyondMe and its resources under personal control after the course.
+
+| Resource | Current ownership/access | Lifecycle plan |
+|---|---|---|
+| GitHub repository | Personal repository | Keep |
+| MongoDB Atlas | Personal account | Keep |
+| LiveKit | Personal account | Keep |
+| Render | Personal account | Keep; review old HOTEL deployment |
+| Course subdomain | Instructor-provided | Temporary; migrate when necessary |
+| GCP server | Access available; project ownership unconfirmed | Confirm ownership and transfer or migrate |
+| API keys and secrets | Configured through environment variables | Keep private; rotate when necessary |
+| Demo accounts | Requires final review | Disable unsafe or unnecessary accounts |
+
+### Long-term infrastructure
+
+The instructor-provided course subdomain may not remain available permanently. A permanent deployment should use infrastructure and a domain controlled by the project owner.
+
+Before the course infrastructure is retired:
+- Confirm access to the GCP project and server.
+- Back up the database.
+- Back up uploaded images.
+- Transfer or recreate necessary configuration.
+- Verify domain and DNS ownership.
+- Revoke credentials that are no longer needed.
+
+## 12. Final Cleanup Checklist
+
+- [ ] Review all modified source files.
+- [ ] Confirm the final development branch.
+- [ ] Obtain the team's release decision.
+- [ ] Merge approved changes into `main`.
+- [ ] Update the GitHub Actions deployment workflow.
+- [ ] Verify GCP deployment.
+- [ ] Verify the deployed application and important user flows.
+- [ ] Create the final Git tag, proposed as `v1.0-capstone`.
+- [ ] Publish the corresponding GitHub Release.
+- [ ] Create a final backup/export where appropriate.
+- [ ] Preserve demo video and screenshots.
+- [ ] Remove unused collaborators where appropriate.
+- [ ] Rotate or revoke unnecessary secrets.
+- [ ] Remove unnecessary development resources.
+- [ ] Disable unsafe or unnecessary demo accounts.
+- [ ] Confirm ownership and lifecycle of important resources.
+
+## 13. Individual Reports and Supporting Documentation
+
+- [INDIA — Project Proposal](india.md)
+- [JULIETT — Product Demonstration](juliett.md)
+- [GitHub Repository](https://github.com/tuyetnguyenfl/mshotel)
+- [Project Development Branch](https://github.com/tuyetnguyenfl/mshotel/tree/capstone-planning)
+
+**Individual reports:** Not yet identified in the project documentation folder. Add links here when their locations are confirmed.
+
+## 14. Next Steps for the Next Developer
+
+A future CIS 486 student or developer taking over BeyondMe should:
+
+1. Review INDIA to understand the original scope.
+2. Review JULIETT to understand the product demonstration and testing history.
+3. Review this KILO document for final delivery status.
+4. Install Node.js dependencies and configure environment variables.
+5. Verify MongoDB Atlas connectivity.
+6. Start the application locally.
+7. Test homepage, Journal, administrator login, and content management.
+8. Review the LiveKit technical prototype and its security limitations.
+9. Review the legacy deployment workflow before attempting deployment.
+10. Plan persistent image storage and public livestream access.
+11. Implement and test community interaction only after establishing the required security model.
+
+---
+
+## 15. Final Handoff Statement
+
+BeyondMe has established a working personal website, Journal management system, MongoDB persistence, administrator authentication, and a locally tested LiveKit broadcasting and session-management prototype.
+
+The project has also established an initial Socket.IO connection, but live comments and real-time session notifications remain unfinished.
+
+The current application is not yet verified as a production deployment. Its existing deployment workflow requires review before use.
+
+The purpose of this handoff is to preserve the project's working foundation, document its actual limitations, clarify resource ownership, and provide a practical path for future development.
+
+**← Previous milestone:** [JULIETT](juliett.md)
+
+**Take It With You:** https://barrycumbie.com/assets/capstone/index.html#howto/take-it-with-you.md

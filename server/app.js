@@ -4,7 +4,9 @@
 // and secure image uploads.
 
 import express from 'express';
-import { AccessToken } from 'livekit-server-sdk';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { ObjectId } from 'mongodb';
@@ -29,7 +31,23 @@ dotenv.config({
 });
 
 const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer, {
+  cors: {
+    origin: process.env.CLIENT_URL || 'http://localhost:3000',
+    methods: ['GET', 'POST'],
+    credentials: true
+  }
+});
+io.on('connection', (socket) => {
+  console.log(`Socket connected: ${socket.id}`);
+
+  socket.on('disconnect', () => {
+    console.log(`Socket disconnected: ${socket.id}`);
+  });
+});
 const PORT = process.env.PORT || 3000;
+let liveKitRoomService;
 
 // -----------------------------------------------------------------------------
 // IMAGE UPLOAD CONFIGURATION
@@ -114,6 +132,139 @@ app.use(express.static(join(__dirname, '../public')));
 
 let db;
 let collection;
+let liveSessions;
+let reconciliationInterval = null;
+let isReconcilingSessions = false;
+
+function createLiveSessionId() {
+  return randomUUID();
+}
+
+async function isParticipantConnected(roomName, identity) {
+  if (!liveKitRoomService) {
+    throw new Error('LiveKit room service is not initialized.');
+  }
+
+  try {
+    const participants = await liveKitRoomService.listParticipants(roomName);
+
+    return participants.some(
+      participant => participant.identity === identity
+    );
+  } catch (error) {
+    if (error.status === 404 || error.code === 'not_found') {
+      console.log(`LiveKit room ${roomName} no longer exists.`);
+      return false;
+    }
+
+    throw error;
+  }
+}
+
+async function removeLiveKitParticipant(roomName, identity) {
+  if (!liveKitRoomService) {
+    throw new Error('LiveKit room service is not initialized.');
+  }
+
+  try {
+    await liveKitRoomService.removeParticipant(roomName, identity);
+
+    console.log(
+      `Removed expired participant ${identity} from room ${roomName}.`
+    );
+
+    return true;
+  } catch (error) {
+    if (error.status === 404 || error.code === 'not_found') {
+      console.log(
+        `Participant ${identity} or room ${roomName} no longer exists.`
+      );
+
+      return false;
+    }
+
+    throw error;
+  }
+}
+
+
+async function runAutomaticSessionReconciliation() {
+  if (!liveSessions || !liveKitRoomService || isReconcilingSessions) {
+    return;
+  }
+
+  isReconcilingSessions = true;
+
+  try {
+    const activeSessions = await liveSessions.find({
+      status: 'active'
+    }).toArray();
+
+    let endedCount = 0;
+    let expiredCount = 0;
+
+    for (const liveSession of activeSessions) {
+      const now = new Date();
+
+      // Disconnect and expire sessions whose time limit has passed.
+      if (liveSession.expiresAt && liveSession.expiresAt <= now) {
+        await removeLiveKitParticipant(
+          liveSession.roomName,
+          liveSession.identity
+        );
+
+        const result = await liveSessions.updateOne(
+          {
+            sessionId: liveSession.sessionId,
+            status: 'active'
+          },
+          {
+            $set: {
+              status: 'expired',
+              endedAt: now
+            }
+          }
+        );
+
+        expiredCount += result.modifiedCount;
+        continue;
+      }
+
+      // Check whether the participant disconnected unexpectedly.
+      const connected = await isParticipantConnected(
+        liveSession.roomName,
+        liveSession.identity
+      );
+
+      if (!connected) {
+        const result = await liveSessions.updateOne(
+          {
+            sessionId: liveSession.sessionId,
+            status: 'active'
+          },
+          {
+            $set: {
+              status: 'ended',
+              endedAt: new Date()
+            }
+          }
+        );
+
+        endedCount += result.modifiedCount;
+      }
+    }
+
+    if (endedCount > 0 || expiredCount > 0) {
+      console.log(
+        `Automatic reconciliation: ${endedCount} ended, ${expiredCount} expired.`
+      );
+    }
+  } catch (error) {
+    console.error('Automatic session reconciliation failed:', error);
+  } finally {
+    isReconcilingSessions = false;
+  }
+}
 
 // -----------------------------------------------------------------------------
 // ADMIN AUTHORIZATION
@@ -183,8 +334,24 @@ app.post('/api/admin/livekit/test-token', requireAdmin, async (req, res, next) =
 
     const token = await accessToken.toJwt();
 
+    const sessionId = createLiveSessionId();
+    const now = new Date();
+
+    await liveSessions.insertOne({
+      sessionId,
+      roomName,
+      identity,
+      role,
+      status: 'active',
+      createdBy: req.session.adminUsername,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+      endedAt: null
+    });
+
     res.json({
       success: true,
+      sessionId,
       serverUrl: LIVEKIT_URL,
       roomName,
       identity,
@@ -192,6 +359,143 @@ app.post('/api/admin/livekit/test-token', requireAdmin, async (req, res, next) =
       token
     });
 
+  } catch (error) {
+    next(error);
+  }
+});
+
+// End an active LiveKit session.
+app.post('/api/admin/livekit/sessions/:sessionId/end', requireAdmin, async (req, res, next) => {
+  try {
+    const { sessionId } = req.params;
+
+    const session = await liveSessions.findOne({
+      sessionId,
+      createdBy: req.session.adminUsername,
+      status: 'active'
+    });
+
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        error: 'Active session not found'
+      });
+    }
+
+    // Disconnect the participant from LiveKit.
+    await removeLiveKitParticipant(
+      session.roomName,
+      session.identity
+    );
+
+    const result = await liveSessions.updateOne(
+      {
+        sessionId,
+        createdBy: req.session.adminUsername,
+        status: 'active'
+      },
+      {
+        $set: {
+          status: 'ended',
+          endedAt: new Date()
+        }
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'Active session not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Live session ended successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+// Reconcile active database sessions with actual LiveKit participants.
+app.post('/api/admin/livekit/sessions/reconcile', requireAdmin, async (req, res, next) => {
+  try {
+    if (!liveKitRoomService) {
+      return res.status(503).json({
+        success: false,
+        error: 'LiveKit room service is not initialized.'
+      });
+    }
+
+    const activeSessions = await liveSessions.find({
+      createdBy: req.session.adminUsername,
+      status: 'active'
+    }).toArray();
+
+    let endedCount = 0;
+
+    let expiredCount = 0;
+
+for (const liveSession of activeSessions) {
+  const now = new Date();
+
+  // Mark expired sessions without deleting their records.
+  if (liveSession.expiresAt && liveSession.expiresAt <= now) {
+
+    // Disconnect the expired participant from LiveKit.
+    await removeLiveKitParticipant(
+      liveSession.roomName,
+      liveSession.identity
+    );
+
+    const result = await liveSessions.updateOne(
+      {
+        sessionId: liveSession.sessionId,
+        createdBy: req.session.adminUsername,
+        status: 'active'
+      },
+      {
+        $set: {
+          status: 'expired',
+          endedAt: now
+        }
+      }
+    );
+
+    expiredCount += result.modifiedCount;
+    continue;
+  }
+
+  const connected = await isParticipantConnected(
+    liveSession.roomName,
+    liveSession.identity
+  );
+
+  if (!connected) {
+    const result = await liveSessions.updateOne(
+      {
+        sessionId: liveSession.sessionId,
+        createdBy: req.session.adminUsername,
+        status: 'active'
+      },
+      {
+        $set: {
+          status: 'ended',
+          endedAt: new Date()
+        }
+      }
+    );
+
+    endedCount += result.modifiedCount;
+  }
+}
+
+    res.json({
+      success: true,
+      checkedCount: activeSessions.length,
+      endedCount,
+      expiredCount
+});
   } catch (error) {
     next(error);
   }
@@ -1075,14 +1379,28 @@ app.use((error, req, res, next) => {
 // START SERVER AFTER MONGODB CONNECTION
 // -----------------------------------------------------------------------------
 
+
 async function startServer() {
   try {
     const connection = await connectMongo();
 
     db = connection.db;
     collection = connection.collection;
+    liveSessions = db.collection('liveSessions');
 
-    app.listen(PORT, () => {
+    if (
+      process.env.LIVEKIT_URL &&
+      process.env.LIVEKIT_API_KEY &&
+      process.env.LIVEKIT_API_SECRET
+    ) {
+      liveKitRoomService = new RoomServiceClient(
+        process.env.LIVEKIT_URL,
+        process.env.LIVEKIT_API_KEY,
+        process.env.LIVEKIT_API_SECRET
+      );
+    }
+
+    httpServer.listen(PORT, () => {
       console.log(
         `BeyondMe and HOTEL API are running at http://localhost:${PORT}`
       );
@@ -1091,6 +1409,19 @@ async function startServer() {
     console.error('Failed to start the application:', error);
     process.exit(1);
   }
+
+  // Run session reconciliation automatically every 60 seconds.
+  if (reconciliationInterval) {
+    clearInterval(reconciliationInterval);
+  }
+
+  reconciliationInterval = setInterval(
+    runAutomaticSessionReconciliation,
+    60 * 1000
+  );
+
+  // Run once when the server starts.
+  runAutomaticSessionReconciliation();
 }
 
 startServer();

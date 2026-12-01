@@ -32527,6 +32527,8 @@ var publisherRoom = null;
 var viewerRoom = null;
 var localCameraTrack = null;
 var localMicrophoneTrack = null;
+var publisherSessionId = null;
+var viewerSessionId = null;
 function setStatus(message) {
   statusElement.textContent = message;
 }
@@ -32584,6 +32586,7 @@ async function startBroadcast() {
   try {
     setStatus("Requesting publisher token...");
     const credentials = await requestToken("publisher");
+    publisherSessionId = credentials.sessionId;
     publisherRoom = new Room();
     publisherRoom.on(RoomEvent.Disconnected, () => {
       setStatus("Broadcaster disconnected.");
@@ -32617,6 +32620,24 @@ async function startBroadcast() {
   }
 }
 async function stopBroadcast() {
+  if (publisherSessionId) {
+    try {
+      const response = await fetch(
+        `/api/admin/livekit/sessions/${publisherSessionId}/end`,
+        {
+          method: "POST",
+          credentials: "same-origin"
+        }
+      );
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Could not end live session.");
+      }
+      publisherSessionId = null;
+    } catch (error) {
+      console.error("Session ending error:", error);
+    }
+  }
   try {
     if (publisherRoom) {
       const room = publisherRoom;
@@ -32646,6 +32667,7 @@ async function joinViewer() {
   try {
     setStatus("Requesting viewer token...");
     const credentials = await requestToken("viewer");
+    viewerSessionId = credentials.sessionId;
     viewerRoom = new Room();
     viewerRoom.on(
       RoomEvent.TrackSubscribed,
@@ -32662,8 +32684,27 @@ async function joinViewer() {
         removeRemoteTrack(track);
       }
     );
-    viewerRoom.on(RoomEvent.Disconnected, () => {
+    viewerRoom.on(RoomEvent.Disconnected, async () => {
       setStatus("Viewer disconnected.");
+      if (viewerSessionId) {
+        try {
+          const response = await fetch(
+            `/api/admin/livekit/sessions/${viewerSessionId}/end`,
+            {
+              method: "POST",
+              credentials: "same-origin"
+            }
+          );
+          const data = await response.json();
+          if (!response.ok || !data.success) {
+            throw new Error(data.error || "Could not end viewer session.");
+          }
+          viewerSessionId = null;
+          console.log("Viewer session ended after disconnection.");
+        } catch (error) {
+          console.error("Viewer disconnect cleanup error:", error);
+        }
+      }
     });
     setStatus("Connecting as viewer...");
     await viewerRoom.connect(
@@ -32685,6 +32726,24 @@ async function joinViewer() {
   }
 }
 async function leaveViewer() {
+  if (viewerSessionId) {
+    try {
+      const response = await fetch(
+        `/api/admin/livekit/sessions/${viewerSessionId}/end`,
+        {
+          method: "POST",
+          credentials: "same-origin"
+        }
+      );
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Could not end viewer session.");
+      }
+      viewerSessionId = null;
+    } catch (error) {
+      console.error("Viewer session ending error:", error);
+    }
+  }
   try {
     if (viewerRoom) {
       const room = viewerRoom;

@@ -4,7 +4,7 @@
 **Repository:** https://github.com/tuyetnguyenfl/mshotel
 **Development branch:** `capstone-planning`
 **Target release tag:** `v1.0-capstone`
-**Status:** Final handoff documentation in progress
+**Status:** Deployed to Render — Core website, Journal management, and persistent Cloudinary image uploads verified
 
 ---
 
@@ -31,13 +31,13 @@ https://github.com/tuyetnguyenfl/mshotel
 
 ## 2. Final Delivery Status
 
-### Implemented and locally tested
+### Implemented and tested locally
 
 - BeyondMe homepage and navigation.
 - Journal categories: Travel, Cooking, and Reflections.
 - Administrator authentication and sessions.
 - Create, edit, publish, unpublish, and delete journal posts.
-- Image upload and preview.
+- Image upload and preview using Multer and Cloudinary.
 - MongoDB Atlas persistence.
 - LiveKit publisher and viewer token generation.
 - Browser camera and microphone access.
@@ -49,16 +49,25 @@ https://github.com/tuyetnguyenfl/mshotel
 - Administrator-protected session-management routes.
 - Socket.IO server initialization and connection test.
 
-### Incomplete or not production-verified
+### Verified on Render
+
+- BeyondMe homepage and navigation.
+- Journal management.
+- Administrator authentication and sessions.
+- MongoDB Atlas integration.
+- Cloudinary image uploads and persistent image storage.
+
+**Production URL:** https://mshotel-1.onrender.com
+
+### Incomplete or not yet production-verified
 
 - Public live viewing without administrator authentication.
 - Live comments and community interaction.
 - Real-time live-session update notifications.
 - Production livestream integration into the main website.
 - Mobile network access validation.
-- Production security and access-permission validation.
-- Verified production deployment of the current BeyondMe application.
-- Persistent production storage for uploaded images.
+- Production livestream security and access-permission validation.
+- GCP production deployment and release workflow.
 
 Socket.IO is initialized and its connection has been tested. This does not mean that live comments or session notifications are implemented.
 
@@ -100,7 +109,7 @@ The application also uses LiveKit for the separate video-broadcasting prototype 
 | Database | MongoDB Atlas |
 | Authentication | bcrypt and express-session |
 | Session storage | connect-mongo |
-| Image uploads | Multer |
+| Image uploads | Multer and Cloudinary |
 | Video infrastructure | LiveKit |
 | Real-time connection infrastructure | Socket.IO |
 | Frontend bundling | esbuild |
@@ -209,35 +218,37 @@ The Express session store uses MongoDB. Session expiration is configured in the 
 
 ### Uploaded images
 
-Images are stored on the application server's local filesystem:
+Images are uploaded using Multer and stored in Cloudinary:
 
-`public/uploads/`
+`beyondme/journal/`
 
-Multer generates UUID-based filenames and enforces a 5 MB upload limit.
+Multer validates uploaded image types and enforces a 5 MB upload limit. Cloudinary generates and manages the stored image files.
 
-**Important limitation:** Uploaded images are not stored in MongoDB. Production migration, backup, or server replacement must account for these files separately.
+The resulting Cloudinary image URLs are saved with journal posts in MongoDB Atlas.
 
-A persistent storage or object-storage solution should be evaluated before relying on production hosting.
+**Production storage:** Cloudinary provides persistent image storage independently of the Render application server's local filesystem. This prevents uploaded images from being lost when the application restarts or is redeployed.
+
+**Environment configuration:** The following environment variables must be configured in the production hosting environment:
+
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
 
 ## 7. Deployment Status
 
 ### Existing deployment information
 
-The older `docs/README.md` lists:
-**Production URL:** https://tuyet.barrycumbie.com
-  - Status: Not currently verified; the site returned a connection timeout during testing.
+**Current BeyondMe Render URL:** https://mshotel-1.onrender.com
+- Status: Live. BeyondMe homepage, Journal management, administrator sessions, and Cloudinary image uploads verified.
+
+**Previous HOTEL Render URL:** https://mshotel-6c9n.onrender.com
+- Status: Original HOTEL application deployment.
+
+**Legacy production URL:** https://tuyet.barrycumbie.com
+- Status: Not currently verified; previously returned a connection timeout.
+
 **Previous server IP:** `32.68.12.166`
-  - Status: Server access was available, but current deployment and GCP project ownership have not been confirmed.
-**Development URL:** https://mshotel-6c9n.onrender.com
-  - Status: Previously displayed the original HOTEL shop rather than the BeyondMe application.
-
-Manual checks during KILO preparation found:
-
-- The production domain timed out and could not be reached.
-- The Render URL displayed the original HOTEL shop.
-- Neither result verifies that the current BeyondMe application is deployed.
-
-The instructor-provided server IP is documented as `32.68.12.166`. The project owner has access to this server, but ownership of the underlying GCP project and billing account has not been confirmed.
+- Status: Server access was available, but current deployment and GCP project ownership have not been confirmed.
 
 ### Existing GitHub Actions workflow
 
@@ -262,13 +273,25 @@ Therefore, this workflow must be reviewed and updated before it is used for the 
 
 ### Current deployment conclusion
 
-Production deployment of the current BeyondMe application is not verified.
+The current BeyondMe application is deployed and verified on Render.
 
-The intended final pathway is:
+Verified production components include:
+
+- BeyondMe homepage and navigation.
+- Journal management.
+- Administrator authentication and sessions.
+- Cloudinary image uploads and persistent image storage.
+- MongoDB Atlas integration.
+
+**Current application URL:** https://mshotel-1.onrender.com
+
+The planned GCP production release remains a separate future deployment pathway:
 
 `DEV tested → reviewed → team release decision → MAIN → GitHub Actions → GCP production → verification → release tag`
 
-These stages must be completed and evidenced before claiming a successful production release.
+The GCP release must not be considered complete until each stage has been executed and supported by evidence.
+
+**Deployment distinction:** Render is the currently verified hosting environment. GCP production deployment and its release workflow remain pending.
 
 ## 8. Important Project Decisions
 
@@ -306,20 +329,37 @@ The following checks were performed locally:
 - Local testing does not establish production deployment readiness.
 - LiveKit broadcasting and session-management behavior were tested previously as documented in the JULIETT runbook.
 
+### Production Verification — Render
+
+**Verification date:** December 1, 2026
+
+The following production checks were completed on Render:
+
+| Component | Result | Notes |
+|---|---|---|
+| BeyondMe homepage | Passed | Production homepage loaded |
+| Journal management | Passed | Production application accessible |
+| Administrator sessions | Passed | Session persistence verified |
+| Image upload | Passed | Cloudinary upload succeeded |
+| Image display | Passed | Uploaded image displayed successfully |
+| Persistent image storage | Passed | Image appeared in Cloudinary Media Library |
+| MongoDB Atlas | Passed | Production application connected successfully |
+
+**Production URL:** https://mshotel-1.onrender.com
+
+These checks verify the current Render deployment. They do not establish completion of the separate GCP production release.
 ## 10. Known Issues and Limitations
 
-1. Current production availability has not been verified.
+1. GCP production deployment has not been completed or verified.
 2. The old deployment workflow uses an outdated startup command.
 3. Public livestream viewing is not implemented.
 4. Live comments and real-time session notifications are not implemented.
 5. Mobile network broadcasting has not been fully validated.
-6. Uploaded images use local filesystem storage.
-7. Production livestream security and access permissions require further validation.
-8. GCP project ownership and production deployment configuration require confirmation.
-9. Audience feedback and its resulting changes need to be documented if available.
-10. Individual reports have not yet been located in the `docs` folder.
-
-These limitations are documented rather than presented as completed functionality.
+6. Production livestream security and access permissions require further validation.
+7. GCP project ownership and production deployment configuration require confirmation.
+8. Audience feedback and resulting changes need to be documented if available.
+9. Individual reports have not yet been located in the `docs` folder.
+10. Existing journal images stored before the Cloudinary migration have not been confirmed as migrated.
 
 ## 11. Ownership and Resource Lifecycle
 
@@ -389,20 +429,22 @@ A future CIS 486 student or developer taking over BeyondMe should:
 7. Test homepage, Journal, administrator login, and content management.
 8. Review the LiveKit technical prototype and its security limitations.
 9. Review the legacy deployment workflow before attempting deployment.
-10. Plan persistent image storage and public livestream access.
+10. Maintain Cloudinary image storage and verify that its production environment variables remain configured.
 11. Implement and test community interaction only after establishing the required security model.
 
 ---
 
 ## 15. Final Handoff Statement
 
-BeyondMe has established a working personal website, Journal management system, MongoDB persistence, administrator authentication, and a locally tested LiveKit broadcasting and session-management prototype.
+BeyondMe has established a working personal website, Journal management system, MongoDB Atlas persistence, administrator authentication, and a LiveKit broadcasting and session-management prototype tested locally.
 
-The project has also established an initial Socket.IO connection, but live comments and real-time session notifications remain unfinished.
+The current BeyondMe application is deployed and verified on Render. Cloudinary provides persistent image storage, and production image uploads have been successfully tested.
 
-The current application is not yet verified as a production deployment. Its existing deployment workflow requires review before use.
+Socket.IO connection infrastructure has been tested, but live comments and real-time session notifications remain unfinished.
 
-The purpose of this handoff is to preserve the project's working foundation, document its actual limitations, clarify resource ownership, and provide a practical path for future development.
+The separate GCP production deployment and release workflow remain pending. The existing deployment workflow requires review before use.
+
+This handoff preserves the project's working foundation, documents its actual limitations, clarifies resource ownership, and provides a practical path for future development.
 
 **← Previous milestone:** [JULIETT](juliett.md)
 

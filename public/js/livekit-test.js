@@ -90,10 +90,63 @@ function removeRemoteTrack(track) {
   });
 }
 
-// Start broadcasting camera and microphone.
+// Convert browser media errors into understandable messages.
+function getMediaErrorMessage(error) {
+  const errorName = error?.name;
 
+  if (
+    errorName === 'NotAllowedError' ||
+    errorName === 'PermissionDeniedError'
+  ) {
+    return (
+      'Camera or microphone permission was denied. ' +
+      'Please allow access in your browser settings and try again.'
+    );
+  }
+
+  if (
+    errorName === 'NotFoundError' ||
+    errorName === 'DevicesNotFoundError'
+  ) {
+    return (
+      'No camera or microphone was found. ' +
+      'Please connect a device and try again.'
+    );
+  }
+
+  if (
+    errorName === 'NotReadableError' ||
+    errorName === 'TrackStartError'
+  ) {
+    return (
+      'Your camera or microphone may be in use by another application. ' +
+      'Close that application and try again.'
+    );
+  }
+
+  if (errorName === 'OverconstrainedError') {
+    return (
+      'Your camera or microphone does not support the requested settings.'
+    );
+  }
+
+  if (errorName === 'SecurityError') {
+    return (
+      'Camera and microphone access is blocked by browser security settings. ' +
+      'Please use a secure connection and check your permissions.'
+    );
+  }
+
+  return (
+    'Unable to access your camera or microphone. ' +
+    'Please check your devices and browser permissions.'
+  );
+}
+
+// Start broadcasting camera and microphone.
 async function startBroadcast() {
   startButton.disabled = true;
+  stopButton.disabled = true;
 
   try {
     setStatus('Requesting publisher token...');
@@ -105,8 +158,14 @@ async function startBroadcast() {
 
     publisherRoom.on(RoomEvent.Disconnected, () => {
       setStatus('Broadcaster disconnected.');
+
       startButton.disabled = false;
       stopButton.disabled = true;
+
+      publisherRoom = null;
+      localVideo.srcObject = null;
+      localCameraTrack = null;
+      localMicrophoneTrack = null;
     });
 
     setStatus('Connecting to LiveKit...');
@@ -120,23 +179,25 @@ async function startBroadcast() {
 
     try {
       await publisherRoom.localParticipant.setCameraEnabled(true);
+
+      localCameraTrack = publisherRoom.localParticipant
+        .getTrackPublication(Track.Source.Camera)?.track;
+
       await publisherRoom.localParticipant.setMicrophoneEnabled(true);
+
+      localMicrophoneTrack = publisherRoom.localParticipant
+        .getTrackPublication(Track.Source.Microphone)?.track;
+
     } catch (mediaError) {
-      throw new Error(
-        'Camera or microphone access was denied or unavailable. ' +
-        'Please allow camera and microphone access in your browser settings.'
-      );
+      console.error('Camera/microphone error:', mediaError);
+
+      throw new Error(getMediaErrorMessage(mediaError));
     }
-
-    localCameraTrack = publisherRoom.localParticipant
-      .getTrackPublication(Track.Source.Camera)?.track;
-
-    localMicrophoneTrack = publisherRoom.localParticipant
-      .getTrackPublication(Track.Source.Microphone)?.track;
 
     if (!localCameraTrack || !localMicrophoneTrack) {
       throw new Error(
-        'Camera or microphone could not be started. Please check your devices.'
+        'Camera or microphone could not be started. ' +
+        'Please check your devices and browser permissions.'
       );
     }
 
@@ -145,12 +206,14 @@ async function startBroadcast() {
     stopButton.disabled = false;
 
     setStatus('You are broadcasting! Waiting for viewers...');
+
   } catch (error) {
     console.error('Broadcast error:', error);
 
     await stopBroadcast(false);
 
     setStatus(`Broadcast failed: ${error.message}`);
+
   } finally {
     startButton.disabled = Boolean(
       publisherRoom?.state === 'connected'
@@ -159,12 +222,14 @@ async function startBroadcast() {
 }
 
 // Stop broadcasting and release local media tracks.
-
 async function stopBroadcast(showStatus = true) {
   if (publisherSessionId) {
+    const sessionId = publisherSessionId;
+    publisherSessionId = null;
+
     try {
       const response = await fetch(
-        `/api/admin/livekit/sessions/${publisherSessionId}/end`,
+        `/api/admin/livekit/sessions/${encodeURIComponent(sessionId)}/end`,
         {
           method: 'POST',
           credentials: 'same-origin'
@@ -177,7 +242,6 @@ async function stopBroadcast(showStatus = true) {
         throw new Error(data.error || 'Could not end live session.');
       }
 
-      publisherSessionId = null;
     } catch (error) {
       console.error('Session ending error:', error);
     }
@@ -187,6 +251,7 @@ async function stopBroadcast(showStatus = true) {
     if (publisherRoom) {
       const room = publisherRoom;
       publisherRoom = null;
+
       await room.disconnect();
     }
 
@@ -209,8 +274,10 @@ async function stopBroadcast(showStatus = true) {
     if (showStatus) {
       setStatus('Broadcast stopped.');
     }
+
   } catch (error) {
     console.error('Stop broadcast error:', error);
+
     setStatus(`Could not stop broadcast cleanly: ${error.message}`);
   }
 }
@@ -249,9 +316,12 @@ async function joinViewer() {
       setStatus('Viewer disconnected.');
 
       if (viewerSessionId) {
+        const sessionId = viewerSessionId;
+        viewerSessionId = null;
+
         try {
           const response = await fetch(
-            `/api/admin/livekit/sessions/${viewerSessionId}/end`,
+            `/api/admin/livekit/sessions/${encodeURIComponent(sessionId)}/end`,
             {
               method: 'POST',
               credentials: 'same-origin'
@@ -264,8 +334,8 @@ async function joinViewer() {
             throw new Error(data.error || 'Could not end viewer session.');
           }
 
-          viewerSessionId = null;
           console.log('Viewer session ended after disconnection.');
+
         } catch (error) {
           console.error('Viewer disconnect cleanup error:', error);
         }
@@ -282,6 +352,7 @@ async function joinViewer() {
     leaveButton.disabled = false;
 
     setStatus('Connected as viewer. Waiting for a broadcaster...');
+
   } catch (error) {
     console.error('Viewer error:', error);
 
@@ -301,10 +372,13 @@ async function joinViewer() {
 
 // Leave the room and remove all remote media.
 async function leaveViewer() {
-    if (viewerSessionId) {
+  if (viewerSessionId) {
+    const sessionId = viewerSessionId;
+    viewerSessionId = null;
+
     try {
       const response = await fetch(
-        `/api/admin/livekit/sessions/${viewerSessionId}/end`,
+        `/api/admin/livekit/sessions/${encodeURIComponent(sessionId)}/end`,
         {
           method: 'POST',
           credentials: 'same-origin'
@@ -317,11 +391,11 @@ async function leaveViewer() {
         throw new Error(data.error || 'Could not end viewer session.');
       }
 
-      viewerSessionId = null;
     } catch (error) {
       console.error('Viewer session ending error:', error);
     }
   }
+
   try {
     if (viewerRoom) {
       const room = viewerRoom;
@@ -336,12 +410,34 @@ async function leaveViewer() {
     leaveButton.disabled = true;
 
     setStatus('You left the broadcast.');
+
   } catch (error) {
     console.error('Leave viewer error:', error);
+
     setStatus(`Could not leave cleanly: ${error.message}`);
   }
 }
 
+// Release local resources when the page is closed.
+window.addEventListener('pagehide', () => {
+  if (publisherRoom) {
+    publisherRoom.disconnect();
+  }
+
+  if (viewerRoom) {
+    viewerRoom.disconnect();
+  }
+
+  if (localCameraTrack) {
+    localCameraTrack.stop();
+  }
+
+  if (localMicrophoneTrack) {
+    localMicrophoneTrack.stop();
+  }
+});
+
+// Button event listeners.
 startButton.addEventListener('click', startBroadcast);
 stopButton.addEventListener('click', stopBroadcast);
 joinButton.addEventListener('click', joinViewer);

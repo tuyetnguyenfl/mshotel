@@ -32581,8 +32581,28 @@ function removeRemoteTrack(track) {
     }
   });
 }
+function getMediaErrorMessage(error) {
+  const errorName = error?.name;
+  if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+    return "Camera or microphone permission was denied. Please allow access in your browser settings and try again.";
+  }
+  if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
+    return "No camera or microphone was found. Please connect a device and try again.";
+  }
+  if (errorName === "NotReadableError" || errorName === "TrackStartError") {
+    return "Your camera or microphone may be in use by another application. Close that application and try again.";
+  }
+  if (errorName === "OverconstrainedError") {
+    return "Your camera or microphone does not support the requested settings.";
+  }
+  if (errorName === "SecurityError") {
+    return "Camera and microphone access is blocked by browser security settings. Please use a secure connection and check your permissions.";
+  }
+  return "Unable to access your camera or microphone. Please check your devices and browser permissions.";
+}
 async function startBroadcast() {
   startButton.disabled = true;
+  stopButton.disabled = true;
   try {
     setStatus("Requesting publisher token...");
     const credentials = await requestToken("publisher");
@@ -32592,6 +32612,10 @@ async function startBroadcast() {
       setStatus("Broadcaster disconnected.");
       startButton.disabled = false;
       stopButton.disabled = true;
+      publisherRoom = null;
+      localVideo.srcObject = null;
+      localCameraTrack = null;
+      localMicrophoneTrack = null;
     });
     setStatus("Connecting to LiveKit...");
     await publisherRoom.connect(
@@ -32601,17 +32625,16 @@ async function startBroadcast() {
     setStatus("Connected. Requesting camera and microphone...");
     try {
       await publisherRoom.localParticipant.setCameraEnabled(true);
+      localCameraTrack = publisherRoom.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
       await publisherRoom.localParticipant.setMicrophoneEnabled(true);
+      localMicrophoneTrack = publisherRoom.localParticipant.getTrackPublication(Track.Source.Microphone)?.track;
     } catch (mediaError) {
-      throw new Error(
-        "Camera or microphone access was denied or unavailable. Please allow camera and microphone access in your browser settings."
-      );
+      console.error("Camera/microphone error:", mediaError);
+      throw new Error(getMediaErrorMessage(mediaError));
     }
-    localCameraTrack = publisherRoom.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
-    localMicrophoneTrack = publisherRoom.localParticipant.getTrackPublication(Track.Source.Microphone)?.track;
     if (!localCameraTrack || !localMicrophoneTrack) {
       throw new Error(
-        "Camera or microphone could not be started. Please check your devices."
+        "Camera or microphone could not be started. Please check your devices and browser permissions."
       );
     }
     localCameraTrack.attach(localVideo);
@@ -32629,9 +32652,11 @@ async function startBroadcast() {
 }
 async function stopBroadcast(showStatus = true) {
   if (publisherSessionId) {
+    const sessionId = publisherSessionId;
+    publisherSessionId = null;
     try {
       const response = await fetch(
-        `/api/admin/livekit/sessions/${publisherSessionId}/end`,
+        `/api/admin/livekit/sessions/${encodeURIComponent(sessionId)}/end`,
         {
           method: "POST",
           credentials: "same-origin"
@@ -32641,7 +32666,6 @@ async function stopBroadcast(showStatus = true) {
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Could not end live session.");
       }
-      publisherSessionId = null;
     } catch (error) {
       console.error("Session ending error:", error);
     }
@@ -32697,9 +32721,11 @@ async function joinViewer() {
     viewerRoom.on(RoomEvent.Disconnected, async () => {
       setStatus("Viewer disconnected.");
       if (viewerSessionId) {
+        const sessionId = viewerSessionId;
+        viewerSessionId = null;
         try {
           const response = await fetch(
-            `/api/admin/livekit/sessions/${viewerSessionId}/end`,
+            `/api/admin/livekit/sessions/${encodeURIComponent(sessionId)}/end`,
             {
               method: "POST",
               credentials: "same-origin"
@@ -32709,7 +32735,6 @@ async function joinViewer() {
           if (!response.ok || !data.success) {
             throw new Error(data.error || "Could not end viewer session.");
           }
-          viewerSessionId = null;
           console.log("Viewer session ended after disconnection.");
         } catch (error) {
           console.error("Viewer disconnect cleanup error:", error);
@@ -32737,9 +32762,11 @@ async function joinViewer() {
 }
 async function leaveViewer() {
   if (viewerSessionId) {
+    const sessionId = viewerSessionId;
+    viewerSessionId = null;
     try {
       const response = await fetch(
-        `/api/admin/livekit/sessions/${viewerSessionId}/end`,
+        `/api/admin/livekit/sessions/${encodeURIComponent(sessionId)}/end`,
         {
           method: "POST",
           credentials: "same-origin"
@@ -32749,7 +32776,6 @@ async function leaveViewer() {
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Could not end viewer session.");
       }
-      viewerSessionId = null;
     } catch (error) {
       console.error("Viewer session ending error:", error);
     }
@@ -32769,6 +32795,20 @@ async function leaveViewer() {
     setStatus(`Could not leave cleanly: ${error.message}`);
   }
 }
+window.addEventListener("pagehide", () => {
+  if (publisherRoom) {
+    publisherRoom.disconnect();
+  }
+  if (viewerRoom) {
+    viewerRoom.disconnect();
+  }
+  if (localCameraTrack) {
+    localCameraTrack.stop();
+  }
+  if (localMicrophoneTrack) {
+    localMicrophoneTrack.stop();
+  }
+});
 startButton.addEventListener("click", startBroadcast);
 stopButton.addEventListener("click", stopBroadcast);
 joinButton.addEventListener("click", joinViewer);

@@ -32599,19 +32599,27 @@ async function startBroadcast() {
       credentials.token
     );
     setStatus("Connected. Requesting camera and microphone...");
-    await publisherRoom.localParticipant.setCameraEnabled(true);
-    await publisherRoom.localParticipant.setMicrophoneEnabled(true);
+    try {
+      await publisherRoom.localParticipant.setCameraEnabled(true);
+      await publisherRoom.localParticipant.setMicrophoneEnabled(true);
+    } catch (mediaError) {
+      throw new Error(
+        "Camera or microphone access was denied or unavailable. Please allow camera and microphone access in your browser settings."
+      );
+    }
     localCameraTrack = publisherRoom.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
     localMicrophoneTrack = publisherRoom.localParticipant.getTrackPublication(Track.Source.Microphone)?.track;
     if (!localCameraTrack || !localMicrophoneTrack) {
-      throw new Error("Camera or microphone could not be started.");
+      throw new Error(
+        "Camera or microphone could not be started. Please check your devices."
+      );
     }
     localCameraTrack.attach(localVideo);
     stopButton.disabled = false;
     setStatus("You are broadcasting! Waiting for viewers...");
   } catch (error) {
     console.error("Broadcast error:", error);
-    await stopBroadcast();
+    await stopBroadcast(false);
     setStatus(`Broadcast failed: ${error.message}`);
   } finally {
     startButton.disabled = Boolean(
@@ -32619,7 +32627,7 @@ async function startBroadcast() {
     );
   }
 }
-async function stopBroadcast() {
+async function stopBroadcast(showStatus = true) {
   if (publisherSessionId) {
     try {
       const response = await fetch(
@@ -32656,7 +32664,9 @@ async function stopBroadcast() {
     localVideo.srcObject = null;
     stopButton.disabled = true;
     startButton.disabled = false;
-    setStatus("Broadcast stopped.");
+    if (showStatus) {
+      setStatus("Broadcast stopped.");
+    }
   } catch (error) {
     console.error("Stop broadcast error:", error);
     setStatus(`Could not stop broadcast cleanly: ${error.message}`);

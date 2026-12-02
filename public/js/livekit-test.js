@@ -91,6 +91,7 @@ function removeRemoteTrack(track) {
 }
 
 // Start broadcasting camera and microphone.
+
 async function startBroadcast() {
   startButton.disabled = true;
 
@@ -117,8 +118,15 @@ async function startBroadcast() {
 
     setStatus('Connected. Requesting camera and microphone...');
 
-    await publisherRoom.localParticipant.setCameraEnabled(true);
-    await publisherRoom.localParticipant.setMicrophoneEnabled(true);
+    try {
+      await publisherRoom.localParticipant.setCameraEnabled(true);
+      await publisherRoom.localParticipant.setMicrophoneEnabled(true);
+    } catch (mediaError) {
+      throw new Error(
+        'Camera or microphone access was denied or unavailable. ' +
+        'Please allow camera and microphone access in your browser settings.'
+      );
+    }
 
     localCameraTrack = publisherRoom.localParticipant
       .getTrackPublication(Track.Source.Camera)?.track;
@@ -127,7 +135,9 @@ async function startBroadcast() {
       .getTrackPublication(Track.Source.Microphone)?.track;
 
     if (!localCameraTrack || !localMicrophoneTrack) {
-      throw new Error('Camera or microphone could not be started.');
+      throw new Error(
+        'Camera or microphone could not be started. Please check your devices.'
+      );
     }
 
     localCameraTrack.attach(localVideo);
@@ -138,7 +148,7 @@ async function startBroadcast() {
   } catch (error) {
     console.error('Broadcast error:', error);
 
-    await stopBroadcast();
+    await stopBroadcast(false);
 
     setStatus(`Broadcast failed: ${error.message}`);
   } finally {
@@ -149,8 +159,9 @@ async function startBroadcast() {
 }
 
 // Stop broadcasting and release local media tracks.
-async function stopBroadcast() {
-    if (publisherSessionId) {
+
+async function stopBroadcast(showStatus = true) {
+  if (publisherSessionId) {
     try {
       const response = await fetch(
         `/api/admin/livekit/sessions/${publisherSessionId}/end`,
@@ -171,11 +182,11 @@ async function stopBroadcast() {
       console.error('Session ending error:', error);
     }
   }
+
   try {
     if (publisherRoom) {
       const room = publisherRoom;
       publisherRoom = null;
-
       await room.disconnect();
     }
 
@@ -195,7 +206,9 @@ async function stopBroadcast() {
     stopButton.disabled = true;
     startButton.disabled = false;
 
-    setStatus('Broadcast stopped.');
+    if (showStatus) {
+      setStatus('Broadcast stopped.');
+    }
   } catch (error) {
     console.error('Stop broadcast error:', error);
     setStatus(`Could not stop broadcast cleanly: ${error.message}`);

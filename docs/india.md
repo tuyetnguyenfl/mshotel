@@ -235,7 +235,40 @@ The implemented application currently uses:
 
 ### 6.2 Selected Live-Streaming Technology
 
-LiveKit Cloud has been selected and integrated as the live-video provider for BeyondMe Release 1.0.
+LiveKit Cloud was selected as the live-video provider for BeyondMe Release 1.0 after evaluating LiveKit Cloud and Cloudflare Stream.
+
+#### Provider Evaluation
+
+The comparison focused on pricing, technical capabilities, integration requirements, and suitability for the project's expected development and usage.
+
+| Evaluation area | LiveKit Cloud | Cloudflare Stream |
+|---|---|---|
+| Pricing approach | Plan-based pricing with included usage allowances and additional usage subject to plan limits | Usage-based pricing for live-video delivery |
+| Pricing reviewed during development | Build plan: 5,000 WebRTC minutes and 50 GB included. Ship plan: $50/month, with 150,000 minutes and 250 GB included | Approximately $1 per 1,000 delivered viewer-minutes, based on the pricing information reviewed |
+| Browser integration | JavaScript Client SDK for browser-based publishing and viewing | Managed live-video ingestion and delivery capabilities |
+| Real-time interaction | Room-based publisher and viewer connections using WebRTC | Focuses on managed live-video delivery |
+| Application integration | Token-based access, room management, and separate participant permissions | Managed video workflows and delivery |
+| Project suitability | Strong fit for interactive broadcasting and future viewer participation | A possible alternative for a simpler managed live-video delivery experience |
+
+*Pricing note: These figures represent provider pricing information reviewed during project evaluation. They are historical reference figures, not verified current prices or a guarantee of future costs. Actual charges depend on the provider's current plans, usage, and applicable limits.*
+
+#### Final Decision: LiveKit Cloud
+
+LiveKit Cloud was selected because it offered the best overall balance of cost, technical capability, and flexibility for BeyondMe.
+
+The main reasons were:
+
+- **Cost and value:** Its included usage allowance provided useful capacity for development, testing, and the project's expected initial usage.
+- **Technical flexibility:** Its room-based WebRTC architecture supports separate publisher and viewer connections.
+- **Browser integration:** The LiveKit Client SDK supports direct camera and microphone broadcasting through the website.
+- **Access control:** Backend-issued, short-lived tokens allow the application to distinguish publisher and viewer roles.
+- **Future expansion:** Its architecture provides a foundation for additional viewers and interactive community features.
+
+Cloudflare Stream was considered a viable alternative, particularly for managed live-video delivery. However, LiveKit was a better overall match for the project's intended interactive broadcasting experience.
+
+The comparison was based on project requirements and provider pricing information reviewed during development. Actual costs may change according to provider plans, usage, and future requirements.
+
+#### Current LiveKit Implementation
 
 The streaming implementation uses:
 

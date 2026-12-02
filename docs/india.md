@@ -244,13 +244,24 @@ The comparison focused on pricing, technical capabilities, integration requireme
 | Evaluation area | LiveKit Cloud | Cloudflare Stream |
 |---|---|---|
 | Pricing approach | Plan-based pricing with included usage allowances and additional usage subject to plan limits | Usage-based pricing for live-video delivery |
-| Pricing reviewed during development | Build plan: 5,000 WebRTC minutes and 50 GB included. Ship plan: $50/month, with 150,000 minutes and 250 GB included | Approximately $1 per 1,000 delivered viewer-minutes, based on the pricing information reviewed |
+| Pricing reviewed during development | Build plan: $0/month, 5,000 WebRTC participant minutes, 50 GB downstream transfer, and up to 100 concurrent participants. Ship plan: $50/month, with 150,000 minutes and 250 GB included | Approximately $1 per 1,000 delivered viewer-minutes, based on the pricing information reviewed |
 | Browser integration | JavaScript Client SDK for browser-based publishing and viewing | Managed live-video ingestion and delivery capabilities |
 | Real-time interaction | Room-based publisher and viewer connections using WebRTC | Focuses on managed live-video delivery |
 | Application integration | Token-based access, room management, and separate participant permissions | Managed video workflows and delivery |
 | Project suitability | Strong fit for interactive broadcasting and future viewer participation | A possible alternative for a simpler managed live-video delivery experience |
 
-*Pricing note: These figures represent provider pricing information reviewed during project evaluation. They are historical reference figures, not verified current prices or a guarantee of future costs. Actual charges depend on the provider's current plans, usage, and applicable limits.*
+**Usage and pricing note:** The listed prices and usage allowances reflect information reviewed during project development and are not a guarantee of current pricing. Usage beyond included allowances may require a paid plan or incur additional charges, depending on LiveKit's current pricing and terms. Verify current pricing and limits before deployment.
+
+
+#### LiveKit Environment Configuration
+
+The Express backend uses the following environment variables to connect securely to LiveKit Cloud:
+
+- `LIVEKIT_URL`: LiveKit server endpoint.
+- `LIVEKIT_API_KEY`: API key for backend authentication.
+- `LIVEKIT_API_SECRET`: API secret used for generating short-lived access tokens.
+
+These values are stored as environment variables and must not be committed to the Git repository. The backend uses them to generate separate publisher and viewer tokens according to the requested role.
 
 #### Final Decision: LiveKit Cloud
 

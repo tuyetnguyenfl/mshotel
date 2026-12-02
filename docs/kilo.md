@@ -1,10 +1,11 @@
 # KILO - BeyondMe Final Delivery + Handoff
 
-**Project:** BeyondMe
-**Repository:** https://github.com/tuyetnguyenfl/mshotel
-**Development branch:** `capstone-planning`
-**Target release tag:** `v1.0-capstone`
-**Status:** Deployed to Render — Core website, Journal management, and persistent Cloudinary image uploads verified
+**Project:** BeyondMe  
+**Repository:** https://github.com/tuyetnguyenfl/mshotel  
+**Development branch:** `capstone-planning`  
+**Latest verified commit:** `de7f6b3`  
+**Target release tag:** `v1.0-capstone`  
+**Status:** Deployed to Render — Core website, Journal management, persistent Cloudinary image uploads, and LiveKit broadcasting prototype verified locally and in production.
 
 ---
 
@@ -21,13 +22,15 @@ The project also preserves the original HOTEL online shop within the same reposi
 - Store application data in MongoDB Atlas.
 - Explore secure live broadcasting and future community participation.
 
-**Project repository:**
+**Project repository:**  
 https://github.com/tuyetnguyenfl/mshotel
 
 **Development branch:** `capstone-planning`
 
-**Project proposal:** [INDIA](india.md)
+**Project proposal:** [INDIA](india.md)  
 **Product demonstration:** [JULIETT](juliett.md)
+
+---
 
 ## 2. Final Delivery Status
 
@@ -48,6 +51,9 @@ https://github.com/tuyetnguyenfl/mshotel
 - Automatic session reconciliation.
 - Administrator-protected session-management routes.
 - Socket.IO server initialization and connection test.
+- Improved camera and microphone permission error handling.
+- Successful broadcast start and stop testing.
+- Viewer video and audio testing using a second browser.
 
 ### Verified on Render
 
@@ -56,6 +62,11 @@ https://github.com/tuyetnguyenfl/mshotel
 - Administrator authentication and sessions.
 - MongoDB Atlas integration.
 - Cloudinary image uploads and persistent image storage.
+- LiveKit broadcasting with camera and microphone access.
+- Clear error handling when camera and microphone permissions are blocked.
+- Viewer connection from a second browser.
+- Successful viewer video and audio reception.
+- Successful broadcast termination.
 
 **Production URL:** https://mshotel-1.onrender.com
 
@@ -66,10 +77,14 @@ https://github.com/tuyetnguyenfl/mshotel
 - Real-time live-session update notifications.
 - Production livestream integration into the main website.
 - Mobile network access validation.
-- Production livestream security and access-permission validation.
+- Comprehensive production livestream security and access-permission validation.
 - GCP production deployment and release workflow.
 
 Socket.IO is initialized and its connection has been tested. This does not mean that live comments or session notifications are implemented.
+
+The LiveKit technical broadcasting prototype has been tested on Render, but this does not establish that a complete public livestreaming and community system is finished.
+
+---
 
 ## 3. What Changed After JULIETT?
 
@@ -89,7 +104,23 @@ These improvements were tested locally.
 
 Socket.IO was subsequently installed and initialized. A browser connection test succeeded, but the community features were not completed.
 
+Additional LiveKit work included:
+- Improved browser camera and microphone permission error handling.
+- Clear feedback when users deny camera or microphone access.
+- Successful camera and microphone initialization.
+- Publisher and viewer connection testing.
+- Video and audio verification between two browser windows.
+- Broadcast stopping and cleanup verification.
+- Rebuilding the browser bundle with esbuild.
+- Deploying the updated bundle to Render.
+
+The latest permission-handling changes were committed and pushed:
+
+`de7f6b3 Improve LiveKit broadcast permission handling`
+
 The project scope was adjusted to prioritize final delivery and documentation rather than continuing unfinished Socket.IO functionality.
+
+---
 
 ## 4. System Architecture
 
@@ -128,6 +159,8 @@ The application also uses LiveKit for the separate video-broadcasting prototype 
 | `public/js/livekit-test.js` | LiveKit browser logic |
 | `public/js/livekit-test.bundle.js` | Bundled LiveKit browser script |
 | `public/hotel.html` | Original HOTEL shop |
+
+---
 
 ## 5. Local Setup
 
@@ -201,6 +234,10 @@ Local application URLs:
 - LiveKit test: http://localhost:3000/livekit-test.html
 - Original HOTEL shop: http://localhost:3000/shop
 
+**Important:** Edit `public/js/livekit-test.js`, not the generated bundle. Run `npm run build:livekit` after changing the source file.
+
+---
+
 ## 6. Database and Data
 
 The application connects to MongoDB Atlas.
@@ -234,20 +271,30 @@ The resulting Cloudinary image URLs are saved with journal posts in MongoDB Atla
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
 
+---
+
 ## 7. Deployment Status
 
 ### Existing deployment information
 
-**Current BeyondMe Render URL:** https://mshotel-1.onrender.com
-- Status: Live. BeyondMe homepage, Journal management, administrator sessions, and Cloudinary image uploads verified.
+**Current BeyondMe Render URL:**  
+https://mshotel-1.onrender.com
 
-**Previous HOTEL Render URL:** https://mshotel-6c9n.onrender.com
+- Status: Live.
+- BeyondMe homepage, Journal management, administrator sessions, Cloudinary image uploads, and LiveKit broadcasting prototype verified.
+
+**Previous HOTEL Render URL:**  
+https://mshotel-6c9n.onrender.com
+
 - Status: Original HOTEL application deployment.
 
-**Legacy production URL:** https://tuyet.barrycumbie.com
+**Legacy production URL:**  
+https://tuyet.barrycumbie.com
+
 - Status: Not currently verified; previously returned a connection timeout.
 
 **Previous server IP:** `32.68.12.166`
+
 - Status: Server access was available, but current deployment and GCP project ownership have not been confirmed.
 
 ### Existing GitHub Actions workflow
@@ -282,6 +329,7 @@ Verified production components include:
 - Administrator authentication and sessions.
 - Cloudinary image uploads and persistent image storage.
 - MongoDB Atlas integration.
+- LiveKit browser broadcasting and viewer prototype.
 
 **Current application URL:** https://mshotel-1.onrender.com
 
@@ -293,6 +341,8 @@ The GCP release must not be considered complete until each stage has been execut
 
 **Deployment distinction:** Render is the currently verified hosting environment. GCP production deployment and its release workflow remain pending.
 
+---
+
 ## 8. Important Project Decisions
 
 - Retain the existing `mshotel` repository and original HOTEL shop.
@@ -303,6 +353,9 @@ The GCP release must not be considered complete until each stage has been execut
 - Defer public viewer access and community interaction until their security and implementation requirements are satisfied.
 - Prioritize final documentation and handoff rather than completing the unfinished Socket.IO features.
 - Preserve existing development changes until they are reviewed.
+
+---
+
 ## 9. Local Testing and Verification
 
 **Verification date:** December 1, 2026
@@ -320,6 +373,10 @@ The following checks were performed locally:
 | Server JavaScript syntax | Passed | `node --check server/app.js` |
 | Frontend JavaScript syntax | Passed | `node --check public/js/livekit-test.js` |
 | Dependencies | Passed | `npm ls --depth=0` showed installed dependencies |
+| LiveKit permission denied | Passed | Clear error displayed when camera/microphone access was blocked |
+| LiveKit camera and microphone | Passed | Broadcasting started when permissions were allowed |
+| LiveKit viewer | Passed | Second browser received video and audio |
+| LiveKit stop broadcast | Passed | Broadcasting stopped successfully |
 
 ### Testing Limitations
 
@@ -327,7 +384,7 @@ The following checks were performed locally:
 - Loading the Socket.IO client manually in the browser was a connection test, not proof of automatic client integration into the application.
 - Admin page loading does not independently verify all administrator operations.
 - Local testing does not establish production deployment readiness.
-- LiveKit broadcasting and session-management behavior were tested previously as documented in the JULIETT runbook.
+- LiveKit broadcasting and session-management behavior were tested locally, including the permission-handling improvements documented in this handoff.
 
 ### Production Verification — Render
 
@@ -344,22 +401,37 @@ The following production checks were completed on Render:
 | Image display | Passed | Uploaded image displayed successfully |
 | Persistent image storage | Passed | Image appeared in Cloudinary Media Library |
 | MongoDB Atlas | Passed | Production application connected successfully |
+| LiveKit permission denied | Passed | Clear camera/microphone permission error displayed |
+| LiveKit publisher | Passed | Admin successfully started broadcasting |
+| LiveKit viewer | Passed | Second browser joined the broadcast |
+| LiveKit video | Passed | Viewer received live video |
+| LiveKit audio | Passed | Viewer received live audio |
+| LiveKit stop broadcast | Passed | Admin successfully stopped broadcasting |
 
 **Production URL:** https://mshotel-1.onrender.com
 
-These checks verify the current Render deployment. They do not establish completion of the separate GCP production release.
+The LiveKit permission-handling update was built locally, committed, pushed, and deployed to Render.
+
+**Related Git commit:** `de7f6b3`
+
+These checks verify the current Render deployment. They do not establish completion of the separate GCP production release or a complete public livestreaming platform.
+
+---
+
 ## 10. Known Issues and Limitations
 
 1. GCP production deployment has not been completed or verified.
 2. The old deployment workflow uses an outdated startup command.
-3. Public livestream viewing is not implemented.
+3. Public livestream viewing without administrator authentication is not implemented.
 4. Live comments and real-time session notifications are not implemented.
 5. Mobile network broadcasting has not been fully validated.
-6. Production livestream security and access permissions require further validation.
+6. Comprehensive production livestream security and access permissions require further validation.
 7. GCP project ownership and production deployment configuration require confirmation.
 8. Audience feedback and resulting changes need to be documented if available.
 9. Individual reports have not yet been located in the `docs` folder.
 10. Existing journal images stored before the Cloudinary migration have not been confirmed as migrated.
+
+---
 
 ## 11. Ownership and Resource Lifecycle
 
@@ -381,12 +453,15 @@ The project owner intends to retain BeyondMe and its resources under personal co
 The instructor-provided course subdomain may not remain available permanently. A permanent deployment should use infrastructure and a domain controlled by the project owner.
 
 Before the course infrastructure is retired:
+
 - Confirm access to the GCP project and server.
 - Back up the database.
 - Back up uploaded images.
 - Transfer or recreate necessary configuration.
 - Verify domain and DNS ownership.
 - Revoke credentials that are no longer needed.
+
+---
 
 ## 12. Final Cleanup Checklist
 
@@ -407,6 +482,8 @@ Before the course infrastructure is retired:
 - [ ] Disable unsafe or unnecessary demo accounts.
 - [ ] Confirm ownership and lifecycle of important resources.
 
+---
+
 ## 13. Individual Reports and Supporting Documentation
 
 - [INDIA — Project Proposal](india.md)
@@ -415,6 +492,8 @@ Before the course infrastructure is retired:
 - [Project Development Branch](https://github.com/tuyetnguyenfl/mshotel/tree/capstone-planning)
 
 **Individual reports:** Not yet identified in the project documentation folder. Add links here when their locations are confirmed.
+
+---
 
 ## 14. Next Steps for the Next Developer
 
@@ -436,7 +515,9 @@ A future CIS 486 student or developer taking over BeyondMe should:
 
 ## 15. Final Handoff Statement
 
-BeyondMe has established a working personal website, Journal management system, MongoDB Atlas persistence, administrator authentication, and a LiveKit broadcasting and session-management prototype tested locally.
+BeyondMe has established a working personal website, Journal management system, MongoDB Atlas persistence, administrator authentication, and a LiveKit broadcasting and session-management prototype.
+
+The LiveKit prototype has been tested locally and on Render. Camera and microphone permission denial produces a clear error message, broadcasting works when permission is granted, a second browser successfully receives video and audio, and the administrator can stop the broadcast.
 
 The current BeyondMe application is deployed and verified on Render. Cloudinary provides persistent image storage, and production image uploads have been successfully tested.
 
